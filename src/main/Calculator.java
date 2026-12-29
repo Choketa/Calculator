@@ -1,3 +1,10 @@
+package main;
+
+import math.functions.AbsFunctions;
+import math.functions.LogFunctions;
+import math.functions.MathFunction;
+import math.functions.TrigFunctions;
+
 import java.util.ArrayList;
 import java.util.Scanner;
 
@@ -11,38 +18,46 @@ public class Calculator {
      ! (Factorial)
      ^ (Exponentiation)
      % (Modulo)
+     Additionally supports trig functions now.
     */
+    private static final MathFunction[] FUNCS = {TrigFunctions.getInstance(),
+            LogFunctions.getInstance(), AbsFunctions.getInstance()};
+
     public static void main(String[] args) {
         Scanner scn = new Scanner(System.in);
         System.out.println("Input an equation:");
-        String input = scn.nextLine().replaceAll("pi", Math.PI+"")
-                .replaceAll("e", Math.E+"");;
+        String input = scn.nextLine();
         while (!input.equalsIgnoreCase("OFF")) {
             System.out.println(compute(input));
             System.out.println("Input an equation:");
-            input = scn.nextLine().replaceAll("pi", Math.PI+"")
-                    .replaceAll("e", Math.E+"");
+            input = scn.nextLine();
         }
     }
 
     public static double compute(String str) {
+        str = str.toLowerCase().replaceAll("pi", Math.PI + "")
+                .replaceAll("(?<![a-z])e(?![a-z])", Math.E + "");
         ArrayList<String> sep = split(str);
-//        for (String s : sep)
-//            System.out.print(s + " ");
-
         computeBrackets(sep);
         return computeList(sep);
     }
 
     @SuppressWarnings("StatementWithEmptyBody")
     private static double computeList(ArrayList<String> sep) {
-        while (firstComputation(sep, '^')) {}
-        while (firstComputation(sep, '!')) {}
-        while (firstComputation(sep, '%')) {}
-        while (firstComputation(sep, '*')) {}
-        while (firstComputation(sep, '/')) {}
-        while (firstComputation(sep, '-')) {}
-        while (firstComputation(sep, '+')) {}
+        while (firstComputation(sep, '^')) {
+        }
+        while (firstComputation(sep, '!')) {
+        }
+        while (firstComputation(sep, '%')) {
+        }
+        while (firstComputation(sep, '*')) {
+        }
+        while (firstComputation(sep, '/')) {
+        }
+        while (firstComputation(sep, '-')) {
+        }
+        while (firstComputation(sep, '+')) {
+        }
         return Double.parseDouble(sep.getFirst());
     }
 
@@ -64,9 +79,6 @@ public class Calculator {
         }
         return false;
     }
-//    private static void convertToNum(ArrayList<String> list) {
-//        for (int i = 0; i < list.size()-3)
-//    }
 
     private static double getRes(ArrayList<String> list, char c, int i) {
         double res = 0;
@@ -86,6 +98,16 @@ public class Calculator {
         return res;
     }
 
+    private static String calcFunctions(String str, MathFunction func) {
+        double[] arr = func.calcFunction(str);
+        while (arr[1] != -1) {
+            int endIndex = Math.min(str.length() - 1, (int) arr[2] + 1);
+            str = str.substring(0, (int) arr[1]) + arr[0] + str.substring(endIndex, str.length() - 1);
+            arr = func.calcFunction(str);
+        }
+        return str;
+    }
+
     //Splits an equation into an arraylist
     private static ArrayList<String> split(String str) {
         //Temp is NaN so operations with the number 0 would work
@@ -96,6 +118,8 @@ public class Calculator {
             toReturn.add("-");
             startIndex = 1;
         }
+        for (MathFunction func : FUNCS)
+            str = calcFunctions(str, func);
         boolean shouldAddDecimals = false;
         double multiplier = 0.1;
         for (int i = startIndex; i < str.length(); i++) {
@@ -114,7 +138,7 @@ public class Calculator {
                     if (Double.isNaN(temp)) temp = 0.0;
                     temp = temp * 10 + (str.charAt(i) - '0');
                 }
-            //Not a number
+                //Not a number
             } else {
                 final boolean hasNumber = !Double.isNaN(temp);
                 if (hasNumber) {
@@ -124,8 +148,10 @@ public class Calculator {
                 shouldAddDecimals = false;
                 multiplier = 0.1;
                 toReturn.add(String.valueOf(str.charAt(i)));
-                if (hasNumber && str.charAt(i) == ')') toReturn.add("*");
                 temp = Double.NaN;
+                if (!hasNumber || str.charAt(i) != ')' || i + 1 >= str.length()) continue;
+                if (!isSign(str.charAt(i + 1)) || str.charAt(i+1) == '(') //support for (x+y)(a+b)
+                 toReturn.add("*");
             }
         }
         if (!Double.isNaN(temp)) toReturn.add(String.valueOf(temp));
@@ -133,6 +159,33 @@ public class Calculator {
             toReturn.add("+");
         }
         return toReturn;
+    }
+
+    private static void removeSection(ArrayList<String> list, int start, int end, String newVal) {
+        while (end-- >= start)
+            list.remove(start);
+        list.set(start, newVal);
+    }
+    private static void computeBrackets(ArrayList<String> list, int index) {
+        int numOfBrackets = 1;
+        int endIndex;
+        ArrayList<String> toAdd = new ArrayList<>();
+        int i;
+        for (i = index; i < list.size() && numOfBrackets != 0; i++) {
+            while (i < list.size()) {
+                String str = list.get(i);
+                if (str.equals("(")) numOfBrackets++;
+                else if (str.equals(")")) {
+                    numOfBrackets--;
+                    if (numOfBrackets == 0) break;
+                }
+                toAdd.add(str);
+                i++;
+            }
+        }
+        endIndex = i-2; //Subtracting two cuz the loop adds extra two!
+        computeBrackets(toAdd);
+        removeSection(list, index-1, endIndex, computeList(toAdd)+"");
     }
 
     private static void computeBrackets(ArrayList<String> list) {
@@ -145,6 +198,9 @@ public class Calculator {
                 toAdd.clear();
             }
             if (shouldRemoveFromList) {
+                if (list.get(i).equals("(")) {
+                    computeBrackets(list, i+1);
+                }
                 toAdd.add(list.get(i));
                 list.remove(i);
                 i--;
