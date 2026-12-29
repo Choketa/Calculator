@@ -5,6 +5,7 @@ import java.util.Scanner;
 public class GraphingCalculator {
     public static void main(String[] args) {
         Scanner scn = new Scanner(System.in);
+        System.out.println("Input an equation to graph");
         String str = scn.nextLine();
         while (!str.equalsIgnoreCase("OFF")) {
             graphFunction(str);
